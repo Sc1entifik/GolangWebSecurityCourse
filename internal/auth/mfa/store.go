@@ -129,7 +129,27 @@ func verifyAt(code, secret string, timestamp time.Time) bool {
 }
 
 func (store *Store) VerifyAndConsume(ctx context.Context, userID int64, code, secret string) (bool, error) {
-	return verifyAt(code, secret, store.now()), nil
+	current_time := store.now() 
+	is_verified := verifyAt(code, secret, current_time)
+
+	if !is_verified {
+		return false, nil
+	}
+
+	time_step := current_time.Unix() /
+	totpPeriodSeconds
+	res, err := store.queries.ConsumeTOTPStep(ctx, dbgen.ConsumeTOTPStepParams{TimeStep: &time_step, UserID: userID})
+
+	if err != nil {
+		return false, err
+	}
+
+	n, err := res.RowsAffected()
+	if err != nil {
+		return false, fmt.Errorf("count rows: %w", err)
+	}
+
+	return n == 1, err
 }
 
 func (store *Store) ConfirmEnrollment(ctx context.Context, userID int64) ([]string, error) {
