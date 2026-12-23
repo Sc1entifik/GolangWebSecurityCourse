@@ -298,10 +298,19 @@ func (store *Store) DeleteChallenge(ctx context.Context, token string) error {
 }
 
 func (store *Store) ConsumeBackupCode(ctx context.Context, userID int64, code string) (bool, error) {
-	var count int
-	if err := store.database.QueryRowContext(ctx, "SELECT COUNT(*) FROM totp_backup_codes WHERE user_id = ? AND code_hash = ?", userID, hashToken(code)).Scan(&count); err != nil {
+	code_hash := hashToken(code)
+	sql_result, err := store.queries.ConsumeTOTPBackupCode(ctx, dbgen.ConsumeTOTPBackupCodeParams{UserID: userID, CodeHash: code_hash})
+
+	if err != nil {
 		return false, fmt.Errorf("find TOTP backup code: %w", err)
 	}
+
+	count, err := sql_result.RowsAffected()
+
+	if err != nil {
+		return false, fmt.Errorf("find TOTP backup code: %w", err)
+	}
+
 	return count == 1, nil
 }
 
