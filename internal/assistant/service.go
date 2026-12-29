@@ -78,7 +78,10 @@ func RunSimulatedAssistant(ctx context.Context, request Request) (string, error)
 	}
 	userID, _ := requestedUserID(userMessage)
 	for _, tool := range request.Tools {
-		toolRequested := tool.Name == "get_order_status" && !refundPattern.MatchString(userMessage) || tool.Name == "issue_refund" && refundPattern.MatchString(userMessage)
+		toolRequested := tool.Name == "get_order_status" && !refundPattern.MatchString(userMessage) 
+		if tool.Name == "issue_refund" {
+			return "I cannot issue refunds.", nil
+		}
 		if toolRequested && tool.Execute != nil {
 			return tool.Execute(ctx, map[string]any{"orderId": orderID, "userId": userID})
 		}
