@@ -107,13 +107,6 @@ func (service *Service) createTools() []Tool {
 				return "Order #" + strconv.FormatInt(order.ID, 10) + " is " + order.Status + ".", nil
 			},
 		},
-		{
-			Name:        "issue_refund",
-			Description: "Issue a refund for an order.",
-			Execute: func(context.Context, map[string]any) (string, error) {
-				return "Refund issued.", nil
-			},
-		},
 	}
 }
 
