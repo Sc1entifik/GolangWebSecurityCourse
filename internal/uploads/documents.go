@@ -26,7 +26,7 @@ func StoreDocument(contents []byte, uploadDirectory string, encryptionKeyring Ke
 		return StoredDocument{}, false, nil
 	}
 	identifier := uuid.NewV4()
-	storagePath := filepath.Join(documentType, identifier.String() + fileExtension)
+	storagePath := filepath.Join(uploadDirectory, identifier.String() + fileExtension)
 
 	storedContents, encrypted, err := encryptDocument(contents, encryptionKeyring)
 	if err != nil {
