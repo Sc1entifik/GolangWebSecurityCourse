@@ -9,6 +9,7 @@ import (
 	"math"
 	"net"
 	"net/http"
+	"net/url"
 	"slices"
 	"strconv"
 	"strings"
@@ -27,6 +28,39 @@ func applyMiddleware(handler http.Handler, middlewareChain ...middleware) http.H
 		handler = currentMiddleware(handler)
 	}
 	return handler
+}
+
+func rejectCSRF(next http.Handler, acceptedOrigin string, renderer *templates.Renderer) http.Handler{
+	return http.HandlerFunc(func(responseWriter http.ResponseWriter, request *http.Request) {
+		if request.Method != "POST" {
+			next.ServeHTTP(responseWriter, request)
+			return
+		}
+		origin := request.Header.Get("Origin")
+		if origin == "" {
+			referer := request.Header.Get("Referer")
+			parsedReferer, err := url.Parse(referer)
+			if err != nil {
+				httpx.RespondWithErrorPage(responseWriter, renderer, http.StatusForbidden, "Forbidden", "Request origin not allowed")
+				return
+			}
+			refererOrigin := parsedReferer.Scheme+"://"+parsedReferer.Host
+
+			if refererOrigin == acceptedOrigin {
+				next.ServeHTTP(responseWriter, request)
+				return
+			}
+			httpx.RespondWithErrorPage(responseWriter, renderer, http.StatusForbidden, "Forbidden", "Request origin not allowed")
+			return 
+		}
+
+		if origin == acceptedOrigin {
+			next.ServeHTTP(responseWriter, request)
+			return 
+		}
+		httpx.RespondWithErrorPage(responseWriter, renderer, http.StatusForbidden, "Forbidden", "Request origin not allowed")
+		return
+	})
 }
 
 func permissiveCORS(next http.Handler) http.Handler {
