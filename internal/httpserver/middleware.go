@@ -32,14 +32,8 @@ func applyMiddleware(handler http.Handler, middlewareChain ...middleware) http.H
 
 func contentSecurityPolicy(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Add("Content-Security-Policy", "default-src 'self'")
-		w.Header().Add("Content-Security-Policy", "script-src 'self'")
-		w.Header().Add("Content-Security-Policy", "style-src 'self'")
-		w.Header().Add("Content-Security-Policy", "img-src 'self' data:")
-		w.Header().Add("Content-Security-Policy", "frame-src 'self'")
-		w.Header().Add("Content-Security-Policy", "object-src 'none'")
-		w.Header().Add("Content-Security-Policy", "base-uri 'self'")
-		w.Header().Add("Content-Security-Policy", "form-action 'self'")
+		values := fmt.Sprintf("default-src 'self';script-src 'self' 'nonce-%s';style-src 'self';img-src 'self' data:;frame-src 'self';object-src 'none';base-uri 'self';form-action 'self';", httpx.CSPNonce(r.Context()))
+		w.Header().Set("Content-Security-Policy", values)
 		next.ServeHTTP(w, r)
 	})
 }
