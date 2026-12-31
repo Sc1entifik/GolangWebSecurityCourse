@@ -30,6 +30,20 @@ func applyMiddleware(handler http.Handler, middlewareChain ...middleware) http.H
 	return handler
 }
 
+func contentSecurityPolicy(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Add("Content-Security-Policy", "default-src 'self'")
+		w.Header().Add("Content-Security-Policy", "scirpt-src 'self'")
+		w.Header().Add("Content-Security-Policy", "style-src 'self'")
+		w.Header().Add("Content-Security-Policy", "img-src 'self' data")
+		w.Header().Add("Content-Security-Policy", "frame-src 'self'")
+		w.Header().Add("Content-Security-Policy", "object-src 'none'")
+		w.Header().Add("Content-Security-Policy", "base-uri 'self'")
+		w.Header().Add("Content-Security-Policy", "form-action 'self'")
+		next.ServeHTTP(w, r)
+	})
+}
+
 func rejectCSRF(next http.Handler, acceptedOrigin string, renderer *templates.Renderer) http.Handler{
 	return http.HandlerFunc(func(responseWriter http.ResponseWriter, request *http.Request) {
 		if request.Method != "POST" {
