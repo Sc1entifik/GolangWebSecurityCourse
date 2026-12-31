@@ -79,8 +79,16 @@ func (handler *Handler) Page(responseWriter http.ResponseWriter, request *http.R
 }
 
 func (handler *Handler) Submit(responseWriter http.ResponseWriter, request *http.Request) {
+	actualToken, err := httpx.FormValue(request, "csrfToken")
+	if err != nil {
+		handler.internalError(responseWriter, request, err)
+	}
 	current, ok := handler.requireAuth(responseWriter, request)
 	if !ok {
+		return
+	}
+	if !sessions.CSRFTokensMatch(current.Session.CSRFToken, actualToken)	{
+		httpx.RespondWithError(responseWriter, http.StatusForbidden, "Oops something went wrong! Try loggin in and trying again.")
 		return
 	}
 	items, err := handler.cartStore.ListItems(request.Context(), current.User.ID)
